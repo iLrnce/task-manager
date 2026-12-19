@@ -6,6 +6,11 @@
   padding: 1.5rem;
   background: linear-gradient(135deg, #eef2ff, #e0e7ff 50%, #c7d2fe);
 }
+.auth-card {
+  width: 100%;
+  max-width: 500px;
+  border-radius: 1rem;
+}
 
 /* Dark mode: Bootstrap swaps its own colors, we swap our gradient */
 [data-bs-theme="dark"] .auth-page {
@@ -56,4 +61,23 @@
 }
 [data-bs-theme="dark"] .theme-toggle .icon-sun {
   display: inline-block;
+}
+
+.pw-rules {
+  list-style: none;
+  padding: 0;
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+}
+.pw-rules li {
+  color: var(--bs-secondary-color);
+}
+.pw-rules li::before {
+  content: "○ ";
+}
+.pw-rules li.ok {
+  color: var(--bs-success);
+}
+.pw-rules li.ok::before {
+  content: "✓ ";
 }

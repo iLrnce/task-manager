@@ -1,13 +1,33 @@
-// Show / hide password
-const togglePassword = document.getElementById("togglePassword");
-const passwordInput = document.getElementById("password");
-
-if (togglePassword && passwordInput) {
-  togglePassword.addEventListener("click", () => {
-    const hidden = passwordInput.type === "password";
-    passwordInput.type = hidden ? "text" : "password";
-    togglePassword.textContent = hidden ? "Hide" : "Show";
+// Show / hide password (works for any button with data-target)
+document.querySelectorAll(".toggle-password").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const input = document.getElementById(btn.dataset.target);
+    const hidden = input.type === "password";
+    input.type = hidden ? "text" : "password";
+    btn.textContent = hidden ? "Hide" : "Show";
   });
+});
+
+// Live password requirements checklist (register page only)
+const pwInput = document.getElementById("password");
+const pwRules = document.getElementById("pwRules");
+
+if (pwInput && pwRules) {
+  const checks = {
+    length: (v) => v.length >= 8,
+    upper: (v) => /[A-Z]/.test(v),
+    number: (v) => /\d/.test(v),
+    special: (v) => /[^A-Za-z0-9]/.test(v),
+  };
+
+  const updateRules = () => {
+    pwRules.querySelectorAll("li").forEach((li) => {
+      li.classList.toggle("ok", checks[li.dataset.rule](pwInput.value));
+    });
+  };
+
+  pwInput.addEventListener("input", updateRules);
+  updateRules(); // run once so refilled values show the right state
 }
 
 // Light / dark theme
@@ -25,3 +45,11 @@ if (themeToggle) {
     applyTheme(current === "dark" ? "light" : "dark");
   });
 }
+
+const checks = {
+  length: (v) => v.length >= 8,
+  upper: (v) => /[A-Z]/.test(v),
+  number: (v) => /\d/.test(v),
+  special: (v) => /[^A-Za-z0-9\s]/.test(v),
+  nospace: (v) => v.length > 0 && !/\s/.test(v),
+};
