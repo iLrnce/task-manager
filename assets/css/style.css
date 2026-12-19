@@ -1,0 +1,59 @@
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: linear-gradient(135deg, #eef2ff, #e0e7ff 50%, #c7d2fe);
+}
+
+/* Dark mode: Bootstrap swaps its own colors, we swap our gradient */
+[data-bs-theme="dark"] .auth-page {
+  background: linear-gradient(135deg, #0f172a, #1e1b4b 60%, #312e81);
+}
+
+/* "or" divider with lines on both sides */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--bs-border-color);
+}
+
+/* Theme toggle, fixed to the top right of the screen */
+.theme-toggle {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.theme-toggle i {
+  font-size: 1.1rem;
+}
+
+/* Light theme: show the moon. Dark theme: show the sun. */
+.theme-toggle .icon-sun {
+  display: none;
+}
+
+[data-bs-theme="dark"] .theme-toggle .icon-moon {
+  display: none;
+}
+[data-bs-theme="dark"] .theme-toggle .icon-sun {
+  display: inline-block;
+}
