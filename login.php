@@ -1,5 +1,63 @@
 <?php
-$error = ''; // login logic will fill this in later
+header('Cache-Control: no-store');
+session_start();
+require __DIR__ . '/config/db.php';
+
+// Already logged in? Skip the login page.
+if (!empty($_SESSION['user_id'])) {
+    header('Location: index.php');
+    exit;
+}
+
+$errors = [];
+// inside the POST block, after reading the inputs
+$old = ['login' => '', 'password' => ''];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $login    = trim($_POST['login'] ?? '');
+    $password = $_POST['password'] ?? '';
+
+    $old['login']    = $login;
+    $old['password'] = $password;
+
+    // 1. Empty fields: these messages reveal nothing about accounts
+    if ($login === '') {
+        $errors['login'] = 'Enter your username or email.';
+    }
+    if ($password === '') {
+        $errors['password'] = 'Enter your password.';
+    }
+
+    // 2. Look the user up
+    if (!$errors) {
+        if (str_contains($login, '@')) {
+            $stmt = $pdo->prepare('SELECT id, password_hash FROM users WHERE email = ?');
+            $stmt->execute([strtolower($login)]);
+        } else {
+            $stmt = $pdo->prepare('SELECT id, password_hash FROM users WHERE username = ?');
+            $stmt->execute([$login]);
+        }
+        $user = $stmt->fetch();
+
+        // 3. Check the password. A missing user or a Google-only account
+        //    (NULL hash) fails the same way as a wrong password.
+        $hash = $user['password_hash'] ?? null;
+        $valid = $hash !== null && password_verify($password, $hash);
+
+        if ($valid) {
+            session_regenerate_id(true);
+            $_SESSION['user_id'] = (int) $user['id'];
+            header('Location: index.php');
+            exit;
+        }
+
+        // 4. One generic error, shown under the password field
+        $errors['credentials'] = 'Wrong username or password.';
+    }
+}
+
+$loginInvalid    = isset($errors['login']) || isset($errors['credentials']);
+$passwordInvalid = isset($errors['password']) || isset($errors['credentials']);
 ?>
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
@@ -9,7 +67,6 @@ $error = ''; // login logic will fill this in later
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Log in | Task Manager</title>
     <script>
-        // Apply saved theme before the page paints (avoids a flash)
         document.documentElement.setAttribute(
             'data-bs-theme', localStorage.getItem('theme') || 'light'
         );
@@ -29,42 +86,43 @@ $error = ''; // login logic will fill this in later
     <main class="auth-card card border-0 shadow-lg p-4">
         <div class="text-center mb-3">
             <div class="brand-icon mx-auto mb-2">
-                <i class="fa-solid fa-clipboard-list" style="font-size: 1.75rem;"></i>
+                <i class="fa-solid fa-clipboard-list"></i>
             </div>
             <h1 class="h4 fw-bold mb-0">Welcome</h1>
             <p class="text-muted small mb-0">Log in to manage your tasks</p>
         </div>
 
-        <?php if ($error): ?>
-            <div class="alert alert-danger py-2"><?= htmlspecialchars($error) ?></div>
-        <?php endif; ?>
-
-        <a href="#" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2 mb-2">
-            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-            </svg>
-            Continue with Google
-        </a>
-
-        <div class="divider text-muted small my-2"><span>or</span></div>
+        <!-- keep your existing Google button and the "or" divider here, unchanged -->
 
         <form method="POST" action="login.php" novalidate>
             <div class="mb-2">
-                <label for="email" class="form-label small mb-1">Email</label>
-                <input type="email" class="form-control" id="email"
-                    name="email" placeholder="you@example.com" required autofocus>
+                <label for="login" class="form-label small mb-1">Email or username</label>
+                <input type="text"
+                    class="form-control <?= $loginInvalid ? 'is-invalid' : '' ?>"
+                    id="login" name="login"
+                    value="<?= htmlspecialchars($old['login']) ?>"
+                    autocomplete="username" required autofocus>
+                <?php if (isset($errors['login'])): ?>
+                    <div class="invalid-feedback"><?= htmlspecialchars($errors['login']) ?></div>
+                <?php endif; ?>
             </div>
 
             <div class="mb-3">
                 <label for="password" class="form-label small mb-1">Password</label>
                 <div class="input-group">
-                    <input type="password" class="form-control" id="password"
-                        name="password" placeholder="Enter password" required>
-                    <button class="btn btn-outline-secondary" type="button" id="togglePassword">Show</button>
+                    <input type="password"
+                        class="form-control <?= $passwordInvalid ? 'is-invalid' : '' ?>"
+                        id="password" name="password"
+                        value="<?= htmlspecialchars($old['password']) ?>"
+                        autocomplete="current-password" required>
+                    <button class="btn btn-outline-secondary toggle-password" type="button"
+                        data-target="password">Show</button>
                 </div>
+                <?php if (isset($errors['password'])): ?>
+                    <div class="invalid-feedback d-block"><?= htmlspecialchars($errors['password']) ?></div>
+                <?php elseif (isset($errors['credentials'])): ?>
+                    <div class="invalid-feedback d-block"><?= htmlspecialchars($errors['credentials']) ?></div>
+                <?php endif; ?>
             </div>
 
             <button type="submit" class="btn btn-primary w-100">Log in</button>
