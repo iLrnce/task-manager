@@ -9,9 +9,10 @@ if (!empty($_SESSION['user_id'])) {
     exit;
 }
 
-$errors = [];
-// inside the POST block, after reading the inputs
-$old = ['login' => '', 'password' => ''];
+$errors  = [];
+$old     = ['login' => '', 'password' => ''];
+$success = false;
+$welcomeName = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $login    = trim($_POST['login'] ?? '');
@@ -31,10 +32,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 2. Look the user up
     if (!$errors) {
         if (str_contains($login, '@')) {
-            $stmt = $pdo->prepare('SELECT id, password_hash FROM users WHERE email = ?');
+            $stmt = $pdo->prepare('SELECT id, username, password_hash FROM users WHERE email = ?');
             $stmt->execute([strtolower($login)]);
         } else {
-            $stmt = $pdo->prepare('SELECT id, password_hash FROM users WHERE username = ?');
+            $stmt = $pdo->prepare('SELECT id, username, password_hash FROM users WHERE username = ?');
             $stmt->execute([$login]);
         }
         $user = $stmt->fetch();
@@ -47,12 +48,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($valid) {
             session_regenerate_id(true);
             $_SESSION['user_id'] = (int) $user['id'];
-            header('Location: index.php');
-            exit;
+            $success = true;
+            $welcomeName = $user['username'] ?? '';
         }
 
         // 4. One generic error, shown under the password field
-        $errors['credentials'] = 'Wrong username or password.';
+        if (!$success) {
+            $errors['credentials'] = 'Wrong username or password.';
+        }
     }
 }
 
@@ -66,6 +69,9 @@ $passwordInvalid = isset($errors['password']) || isset($errors['credentials']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Log in | Task Manager</title>
+    <?php if ($success): ?>
+        <meta http-equiv="refresh" content="3;url=index.php">
+    <?php endif; ?>
     <script>
         document.documentElement.setAttribute(
             'data-bs-theme', localStorage.getItem('theme') || 'light'
@@ -84,54 +90,70 @@ $passwordInvalid = isset($errors['password']) || isset($errors['credentials']);
     </button>
 
     <main class="auth-card card border-0 shadow-lg p-4">
-        <div class="text-center mb-3">
-            <div class="brand-icon mx-auto mb-2">
-                <i class="fa-solid fa-clipboard-list"></i>
-            </div>
-            <h1 class="h4 fw-bold mb-0">Welcome</h1>
-            <p class="text-muted small mb-0">Log in to manage your tasks</p>
-        </div>
-
-        <form method="POST" action="login.php" novalidate>
-            <div class="mb-2">
-                <label for="login" class="form-label small mb-1">Email or username</label>
-                <input type="text"
-                    class="form-control <?= $loginInvalid ? 'is-invalid' : '' ?>"
-                    id="login" name="login"
-                    value="<?= htmlspecialchars($old['login']) ?>"
-                    autocomplete="username" required autofocus>
-                <?php if (isset($errors['login'])): ?>
-                    <div class="invalid-feedback"><?= htmlspecialchars($errors['login']) ?></div>
-                <?php endif; ?>
-            </div>
-
-            <div class="mb-3">
-                <label for="password" class="form-label small mb-1">Password</label>
-                <div class="input-group">
-                    <input type="password"
-                        class="form-control <?= $passwordInvalid ? 'is-invalid' : '' ?>"
-                        id="password" name="password"
-                        value="<?= htmlspecialchars($old['password']) ?>"
-                        autocomplete="current-password" required>
-                    <button class="btn btn-outline-secondary toggle-password" type="button"
-                        data-target="password">Show</button>
+        <?php if ($success): ?>
+            <div class="text-center py-2">
+                <div class="success-icon mx-auto mb-3">
+                    <i class="fa-solid fa-check"></i>
                 </div>
-                <?php if (isset($errors['password'])): ?>
-                    <div class="invalid-feedback d-block"><?= htmlspecialchars($errors['password']) ?></div>
-                <?php elseif (isset($errors['credentials'])): ?>
-                    <div class="invalid-feedback d-block"><?= htmlspecialchars($errors['credentials']) ?></div>
-                <?php endif; ?>
-                <div class="text-end mt-1">
-                    <a href="forgot-password.php" class="small">Forgot password?</a>
+                <h1 class="h4 fw-bold mb-1">
+                    Welcome back<?= $welcomeName !== '' ? ', ' . htmlspecialchars($welcomeName) : '' ?>!
+                </h1>
+                <p class="text-muted small mb-3">Taking you to your tasks...</p>
+                <div class="redirect-track" role="progressbar" aria-label="Redirecting to your tasks">
+                    <div class="redirect-fill"></div>
                 </div>
+                <a href="index.php" class="small d-inline-block mt-3">Go now</a>
+            </div>
+        <?php else: ?>
+            <div class="text-center mb-3">
+                <div class="brand-icon mx-auto mb-2">
+                    <i class="fa-solid fa-clipboard-list"></i>
+                </div>
+                <h1 class="h4 fw-bold mb-0">Welcome</h1>
+                <p class="text-muted small mb-0">Log in to manage your tasks</p>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100">Log in</button>
-        </form>
+            <form method="POST" action="login.php" novalidate>
+                <div class="mb-2">
+                    <label for="login" class="form-label small mb-1">Email or username</label>
+                    <input type="text"
+                        class="form-control <?= $loginInvalid ? 'is-invalid' : '' ?>"
+                        id="login" name="login"
+                        value="<?= htmlspecialchars($old['login']) ?>"
+                        autocomplete="username" required autofocus>
+                    <?php if (isset($errors['login'])): ?>
+                        <div class="invalid-feedback"><?= htmlspecialchars($errors['login']) ?></div>
+                    <?php endif; ?>
+                </div>
 
-        <p class="text-center text-muted small mt-3 mb-0">
-            No account yet? <a href="register.php">Create one</a>
-        </p>
+                <div class="mb-3">
+                    <label for="password" class="form-label small mb-1">Password</label>
+                    <div class="input-group">
+                        <input type="password"
+                            class="form-control <?= $passwordInvalid ? 'is-invalid' : '' ?>"
+                            id="password" name="password"
+                            value="<?= htmlspecialchars($old['password']) ?>"
+                            autocomplete="current-password" required>
+                        <button class="btn btn-outline-secondary toggle-password" type="button"
+                            data-target="password">Show</button>
+                    </div>
+                    <?php if (isset($errors['password'])): ?>
+                        <div class="invalid-feedback d-block"><?= htmlspecialchars($errors['password']) ?></div>
+                    <?php elseif (isset($errors['credentials'])): ?>
+                        <div class="invalid-feedback d-block"><?= htmlspecialchars($errors['credentials']) ?></div>
+                    <?php endif; ?>
+                    <div class="text-end mt-1">
+                        <a href="forgot-password.php" class="small">Forgot password?</a>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">Log in</button>
+            </form>
+
+            <p class="text-center text-muted small mt-3 mb-0">
+                No account yet? <a href="register.php">Create one</a>
+            </p>
+        <?php endif; ?>
     </main>
 
     <script src="assets/js/app.js"></script>
