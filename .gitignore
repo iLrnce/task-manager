@@ -2,3 +2,4 @@ config/db.php
 .env
 *.log
 config/mail.php
+vendor/
