@@ -81,3 +81,9 @@
 .pw-rules li.ok::before {
   content: "✓ ";
 }
+
+.otp-input {
+  text-align: center;
+  font-size: 1.5rem;
+  letter-spacing: 0.5rem;
+}

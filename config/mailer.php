@@ -1,0 +1,45 @@
+<?php
+
+use PHPMailer\PHPMailer\PHPMailer;
+use PHPMailer\PHPMailer\Exception;
+
+require_once __DIR__ . '/../vendor/autoload.php';
+
+// 6 digits, cryptographically random, keeps leading zeros
+function generate_otp(): string
+{
+    return str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+}
+
+function send_otp_email(string $to, string $username, string $otp): bool
+{
+    $cfg  = require __DIR__ . '/mail.php';
+    $mail = new PHPMailer(true);
+
+    try {
+        $mail->isSMTP();
+        $mail->Host       = $cfg['host'];
+        $mail->SMTPAuth   = true;
+        $mail->Username   = $cfg['username'];
+        $mail->Password   = $cfg['password'];
+        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Port       = $cfg['port'];
+
+        $mail->setFrom($cfg['from_email'], $cfg['from_name']);
+        $mail->addAddress($to);
+
+        $mail->isHTML(true);
+        $mail->Subject = 'Your verification code';
+        $mail->Body    = '<p>Hi ' . htmlspecialchars($username) . ',</p>'
+            . '<p>Your verification code is:</p>'
+            . '<p style="font-size:28px;font-weight:bold;letter-spacing:6px;">' . $otp . '</p>'
+            . '<p>It expires in 10 minutes. If you did not sign up, ignore this email.</p>';
+        $mail->AltBody = "Hi $username, your verification code is $otp. It expires in 10 minutes.";
+
+        $mail->send();
+        return true;
+    } catch (Exception $e) {
+        error_log('Mail error: ' . $mail->ErrorInfo);
+        return false;
+    }
+}
