@@ -1,13 +1,61 @@
+/* ============ Palette ============ */
 :root {
   --brand: #4f46e5;
   --brand-dark: #3730a3;
+  --brand-2: #7c3aed;
+
+  --bs-primary: #4f46e5;
+  --bs-primary-rgb: 79, 70, 229;
+  --bs-link-color-rgb: 79, 70, 229;
+  --bs-link-hover-color-rgb: 55, 48, 163;
+}
+
+/* Light theme */
+:root,
+[data-bs-theme="light"] {
+  --bs-tertiary-bg: #f1f3fb;
+  --bs-tertiary-bg-rgb: 241, 243, 251;
+  --bs-border-color: #e1e5f2;
+}
+
+/* Dark theme: deep navy surfaces, indigo accents */
+[data-bs-theme="dark"] {
+  --bs-body-bg: #151a33;
+  --bs-body-bg-rgb: 21, 26, 51;
+  --bs-body-color: #e6e8f5;
+  --bs-body-color-rgb: 230, 232, 245;
+  --bs-secondary-bg: #1d2345;
+  --bs-secondary-bg-rgb: 29, 35, 69;
+  --bs-tertiary-bg: #0d1020;
+  --bs-tertiary-bg-rgb: 13, 16, 32;
+  --bs-border-color: #2a3160;
+  --bs-secondary-color: rgba(230, 232, 245, 0.65);
+  --bs-link-color-rgb: 165, 180, 252;
+  --bs-link-hover-color-rgb: 199, 210, 254;
+}
+
+/* ============ Shared components ============ */
+.btn-primary {
+  --bs-btn-bg: var(--brand);
+  --bs-btn-border-color: var(--brand);
+  --bs-btn-hover-bg: var(--brand-dark);
+  --bs-btn-hover-border-color: var(--brand-dark);
+  --bs-btn-active-bg: var(--brand-dark);
+  --bs-btn-active-border-color: var(--brand-dark);
+  --bs-btn-disabled-bg: var(--brand);
+  --bs-btn-disabled-border-color: var(--brand);
+}
+
+.form-control:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 0.25rem rgba(79, 70, 229, 0.25);
 }
 
 .brand-icon {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: var(--brand);
+  background: linear-gradient(135deg, var(--brand), var(--brand-2));
   color: #fff;
   font-size: 1.75rem;
   display: flex;
@@ -15,6 +63,20 @@
   justify-content: center;
 }
 
+.avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand), var(--brand-2));
+  color: #fff;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ============ Auth pages ============ */
 .auth-page {
   min-height: 100vh;
   display: flex;
@@ -23,15 +85,36 @@
   padding: 1.5rem;
   background: linear-gradient(135deg, #eef2ff, #e0e7ff 50%, #c7d2fe);
 }
+
 .auth-card {
   width: 100%;
   max-width: 500px;
   border-radius: 1rem;
 }
 
-/* Dark mode: Bootstrap swaps its own colors, we swap our gradient */
 [data-bs-theme="dark"] .auth-page {
-  background: linear-gradient(135deg, #0f172a, #1e1b4b 60%, #312e81);
+  background: linear-gradient(135deg, #0d1020, #1a1850 60%, #2b2a78);
+}
+
+/* Dark cards get a thin border, because shadows don't show on dark */
+[data-bs-theme="dark"] .auth-card,
+[data-bs-theme="dark"] .app-page .card {
+  border: 1px solid var(--bs-border-color) !important;
+}
+
+/* "or" divider with lines on both sides */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--bs-border-color);
 }
 
 /* Theme toggle, fixed to the top right of the screen */
@@ -62,6 +145,7 @@
   display: inline-block;
 }
 
+/* Password requirements checklist */
 .pw-rules {
   list-style: none;
   padding: 0;
@@ -81,12 +165,14 @@
   content: "✓ ";
 }
 
+/* OTP input */
 .otp-input {
   text-align: center;
   font-size: 1.5rem;
   letter-spacing: 0.5rem;
 }
 
+/* Success screen */
 .success-icon {
   width: 64px;
   height: 64px;
@@ -121,7 +207,7 @@
 .redirect-fill {
   height: 100%;
   width: 100%;
-  background: var(--brand, #4f46e5);
+  background: var(--brand);
   border-radius: 999px;
   transform: scaleX(0);
   transform-origin: left;
@@ -135,4 +221,71 @@
   to {
     transform: scaleX(1);
   }
+}
+
+/* ============ App pages (dashboard and later pages) ============ */
+.app-page {
+  min-height: 100vh;
+  background: var(--bs-tertiary-bg);
+}
+
+.navbar-username {
+  max-width: 45vw;
+}
+
+.menu-toggle {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-pills {
+  --bs-nav-pills-link-active-bg: var(--brand);
+}
+
+/* Moon in light mode, sun in dark mode (menu theme button) */
+.theme-btn .icon-sun {
+  display: none;
+}
+[data-bs-theme="dark"] .theme-btn .icon-moon {
+  display: none;
+}
+[data-bs-theme="dark"] .theme-btn .icon-sun {
+  display: inline-block;
+}
+
+/* Dashboard stat cards (optional, see index.php markup) */
+.stat-card {
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--stat);
+}
+.stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  color: var(--stat);
+  background: color-mix(in srgb, var(--stat) 15%, transparent);
+}
+.stat-total {
+  --stat: var(--brand);
+}
+.stat-pending {
+  --stat: #f59e0b;
+}
+.stat-done {
+  --stat: #10b981;
 }
