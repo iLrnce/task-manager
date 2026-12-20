@@ -123,6 +123,9 @@ $passwordInvalid = isset($errors['password']) || isset($errors['credentials']);
                 <?php elseif (isset($errors['credentials'])): ?>
                     <div class="invalid-feedback d-block"><?= htmlspecialchars($errors['credentials']) ?></div>
                 <?php endif; ?>
+                <div class="text-end mt-1">
+                    <a href="forgot-password.php" class="small">Forgot password?</a>
+                </div>
             </div>
 
             <button type="submit" class="btn btn-primary w-100">Log in</button>
