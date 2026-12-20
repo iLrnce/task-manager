@@ -3,6 +3,7 @@ header('Cache-Control: no-store');
 session_start();
 require __DIR__ . '/config/db.php';
 require __DIR__ . '/config/mailer.php';
+require __DIR__ . '/config/helpers.php';
 
 const MAX_ATTEMPTS   = 5;
 const RESEND_SECONDS = 60;
@@ -149,7 +150,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
                 <h1 class="h4 fw-bold mb-0">Confirm it's you</h1>
                 <p class="text-muted small mb-0">
-                    We sent a 6-digit code to <strong><?= htmlspecialchars($row['email']) ?></strong>
+                    We sent a 6-digit code to <strong><?= htmlspecialchars(mask_email($row['email'])) ?></strong>
                 </p>
             </div>
 
