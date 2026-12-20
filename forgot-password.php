@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <main class="auth-card card border-0 shadow-lg p-4">
         <div class="text-center mb-3">
             <div class="brand-icon mx-auto mb-2">
-                <i class="fa-solid fa-key" style="font-size: 1.75rem;"></i>
+                <i class="fa-solid fa-key"></i>
             </div>
             <h1 class="h4 fw-bold mb-0">Forgot password?</h1>
             <p class="text-muted small mb-0">Enter your email and we'll send you a code</p>
