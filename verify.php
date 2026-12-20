@@ -35,6 +35,7 @@ if (!$pending) {
 $errors  = [];
 $info    = '';
 $blocked = false;
+$success = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? 'verify';
@@ -86,8 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->commit();
 
                 unset($_SESSION['pending_email']);
-                header('Location: login.php');
-                exit;
+                $success = true;
             } catch (PDOException $e) {
                 $pdo->rollBack();
                 if ($e->getCode() === '23000') {
@@ -103,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    if (!$blocked) {
+    if (!$blocked && !$success) {
         $pending = load_pending($pdo, $email);
     }
 }
@@ -115,6 +115,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Verify email | Task Manager</title>
+    <?php if ($success): ?>
+        <meta http-equiv="refresh" content="3;url=login.php">
+    <?php endif; ?>
     <script>
         document.documentElement.setAttribute(
             'data-bs-theme', localStorage.getItem('theme') || 'light'
@@ -133,53 +136,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </button>
 
     <main class="auth-card card border-0 shadow-lg p-4">
-        <div class="text-center mb-3">
-            <div class="brand-icon mx-auto mb-2">
-                <i class="fa-solid fa-envelope-circle-check"></i>
+        <?php if ($success): ?>
+            <div class="text-center py-2">
+                <div class="success-icon mx-auto mb-3">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <h1 class="h4 fw-bold mb-1">Account created!</h1>
+                <p class="text-muted small mb-3">Redirecting you to the login page...</p>
+                <div class="redirect-track" role="progressbar" aria-label="Redirecting to login">
+                    <div class="redirect-fill"></div>
+                </div>
+                <a href="login.php" class="small d-inline-block mt-3">Go now</a>
             </div>
-            <h1 class="h4 fw-bold mb-0">Check your email</h1>
-            <?php if (!$blocked): ?>
-                <p class="text-muted small mb-0">
-                    We sent a 6-digit code to <strong><?= htmlspecialchars($email) ?></strong>
+        <?php else: ?>
+            <div class="text-center mb-3">
+                <div class="brand-icon mx-auto mb-2">
+                    <i class="fa-solid fa-envelope-circle-check"></i>
+                </div>
+                <h1 class="h4 fw-bold mb-0">Check your email</h1>
+                <?php if (!$blocked): ?>
+                    <p class="text-muted small mb-0">
+                        We sent a 6-digit code to <strong><?= htmlspecialchars($email) ?></strong>
+                    </p>
+                <?php endif; ?>
+            </div>
+
+            <?php if ($info): ?>
+                <div class="alert alert-success py-2 small"><?= htmlspecialchars($info) ?></div>
+            <?php endif; ?>
+
+            <?php if (isset($errors['general'])): ?>
+                <div class="alert alert-danger py-2 small"><?= htmlspecialchars($errors['general']) ?></div>
+            <?php endif; ?>
+
+            <?php if ($blocked): ?>
+                <a href="register.php" class="btn btn-primary w-100">Back to register</a>
+            <?php else: ?>
+                <form method="POST" action="verify.php" novalidate>
+                    <input type="hidden" name="action" value="verify">
+                    <div class="mb-3">
+                        <label for="code" class="form-label small mb-1">Verification code</label>
+                        <input type="text"
+                            class="form-control otp-input <?= isset($errors['code']) ? 'is-invalid' : '' ?>"
+                            id="code" name="code" inputmode="numeric" maxlength="6"
+                            autocomplete="one-time-code" placeholder="000000" required autofocus>
+                        <?php if (isset($errors['code'])): ?>
+                            <div class="invalid-feedback"><?= htmlspecialchars($errors['code']) ?></div>
+                        <?php endif; ?>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Verify and create account</button>
+                </form>
+
+                <form method="POST" action="verify.php" class="text-center mt-3">
+                    <input type="hidden" name="action" value="resend">
+                    <span class="text-muted small">Didn't get it?</span>
+                    <button type="submit" class="btn btn-link btn-sm p-0 align-baseline">Resend code</button>
+                </form>
+
+                <p class="text-center text-muted small mt-2 mb-0">
+                    Wrong email? <a href="register.php">Start over</a>
                 </p>
             <?php endif; ?>
-        </div>
-
-        <?php if ($info): ?>
-            <div class="alert alert-success py-2 small"><?= htmlspecialchars($info) ?></div>
-        <?php endif; ?>
-
-        <?php if (isset($errors['general'])): ?>
-            <div class="alert alert-danger py-2 small"><?= htmlspecialchars($errors['general']) ?></div>
-        <?php endif; ?>
-
-        <?php if ($blocked): ?>
-            <a href="register.php" class="btn btn-primary w-100">Back to register</a>
-        <?php else: ?>
-            <form method="POST" action="verify.php" novalidate>
-                <input type="hidden" name="action" value="verify">
-                <div class="mb-3">
-                    <label for="code" class="form-label small mb-1">Verification code</label>
-                    <input type="text"
-                        class="form-control otp-input <?= isset($errors['code']) ? 'is-invalid' : '' ?>"
-                        id="code" name="code" inputmode="numeric" maxlength="6"
-                        autocomplete="one-time-code" placeholder="000000" required autofocus>
-                    <?php if (isset($errors['code'])): ?>
-                        <div class="invalid-feedback"><?= htmlspecialchars($errors['code']) ?></div>
-                    <?php endif; ?>
-                </div>
-                <button type="submit" class="btn btn-primary w-100">Verify and create account</button>
-            </form>
-
-            <form method="POST" action="verify.php" class="text-center mt-3">
-                <input type="hidden" name="action" value="resend">
-                <span class="text-muted small">Didn't get it?</span>
-                <button type="submit" class="btn btn-link btn-sm p-0 align-baseline">Resend code</button>
-            </form>
-
-            <p class="text-center text-muted small mt-2 mb-0">
-                Wrong email? <a href="register.php">Start over</a>
-            </p>
         <?php endif; ?>
     </main>
 
