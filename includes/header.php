@@ -1,4 +1,6 @@
 <?php
+
+/** @var array{id: int, username: ?string, email: string} $currentUser */
 // Expects: $currentUser (from auth.php), $pageTitle, $activePage
 $displayName = $currentUser['username'] ?? '';
 $initial     = strtoupper(mb_substr($displayName !== '' ? $displayName : $currentUser['email'], 0, 1));
