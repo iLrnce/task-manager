@@ -139,7 +139,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php if ($success): ?>
             <div class="text-center py-2">
                 <div class="success-icon mx-auto mb-3">
-                    <i class="fa-solid fa-check"></i>
+                    <i class="fa-solid fa-check" style="font-size: 1.75rem;"></i>
                 </div>
                 <h1 class="h4 fw-bold mb-1">Account created!</h1>
                 <p class="text-muted small mb-3">Redirecting you to the login page...</p>

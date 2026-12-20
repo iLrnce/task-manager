@@ -134,7 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <main class="auth-card card border-0 shadow-lg p-4">
         <div class="text-center mb-3">
             <div class="brand-icon mx-auto mb-2">
-                <i class="fa-solid fa-user-plus"></i>
+                <i class="fa-solid fa-user-plus" style="font-size: 1.75rem;"></i>
             </div>
             <h1 class="h4 fw-bold mb-0">Create account</h1>
             <p class="text-muted small mb-0">Sign up to start managing tasks</p>
