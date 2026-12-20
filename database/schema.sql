@@ -44,3 +44,12 @@ CREATE TABLE password_resets (
     expires_at DATETIME NOT NULL,
     last_sent_at DATETIME NOT NULL
 );
+
+CREATE TABLE login_otps (
+    user_id INT UNSIGNED PRIMARY KEY,
+    otp_hash VARCHAR(255) NOT NULL,
+    attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    expires_at DATETIME NOT NULL,
+    last_sent_at DATETIME NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);

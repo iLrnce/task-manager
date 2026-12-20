@@ -3,6 +3,7 @@ header('Cache-Control: no-store');
 session_start();
 require __DIR__ . '/config/db.php';
 require __DIR__ . '/config/validation.php';
+require __DIR__ . '/config/helpers.php';
 
 const MAX_ATTEMPTS = 5;
 
@@ -120,7 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
                 <h1 class="h4 fw-bold mb-0">Reset password</h1>
                 <p class="text-muted small mb-0">
-                    If an account exists for <strong><?= htmlspecialchars($email) ?></strong>,
+                    If an account exists for <strong><?= htmlspecialchars(mask_email($email)) ?></strong>,
                     we sent a 6-digit code.
                 </p>
             </div>
