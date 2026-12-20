@@ -136,3 +136,50 @@
     transform: scaleX(1);
   }
 }
+
+/* App pages (dashboard and later pages) */
+.app-page {
+  min-height: 100vh;
+  background: var(--bs-tertiary-bg);
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--brand, #4f46e5);
+  color: #fff;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.navbar-username {
+  max-width: 45vw;
+}
+
+.menu-toggle {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-pills {
+  --bs-nav-pills-link-active-bg: var(--brand, #4f46e5);
+}
+
+/* Moon in light mode, sun in dark mode (menu theme button) */
+.theme-btn .icon-sun {
+  display: none;
+}
+[data-bs-theme="dark"] .theme-btn .icon-moon {
+  display: none;
+}
+[data-bs-theme="dark"] .theme-btn .icon-sun {
+  display: inline-block;
+}
