@@ -43,3 +43,36 @@ function send_otp_email(string $to, string $username, string $otp): bool
         return false;
     }
 }
+
+function send_reset_email(string $to, string $otp): bool
+{
+    $cfg  = require __DIR__ . '/mail.php';
+    $mail = new PHPMailer(true);
+
+    try {
+        $mail->isSMTP();
+        $mail->Host       = $cfg['host'];
+        $mail->SMTPAuth   = true;
+        $mail->Username   = $cfg['username'];
+        $mail->Password   = $cfg['password'];
+        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Port       = $cfg['port'];
+
+        $mail->setFrom($cfg['from_email'], $cfg['from_name']);
+        $mail->addAddress($to);
+
+        $mail->isHTML(true);
+        $mail->Subject = 'Your password reset code';
+        $mail->Body    = '<p>We received a request to reset your password.</p>'
+            . '<p>Your code is:</p>'
+            . '<p style="font-size:28px;font-weight:bold;letter-spacing:6px;">' . $otp . '</p>'
+            . '<p>It expires in 10 minutes. If you did not ask for this, you can ignore this email.</p>';
+        $mail->AltBody = "Your password reset code is $otp. It expires in 10 minutes.";
+
+        $mail->send();
+        return true;
+    } catch (Exception $e) {
+        error_log('Mail error: ' . $mail->ErrorInfo);
+        return false;
+    }
+}

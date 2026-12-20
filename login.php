@@ -92,8 +92,6 @@ $passwordInvalid = isset($errors['password']) || isset($errors['credentials']);
             <p class="text-muted small mb-0">Log in to manage your tasks</p>
         </div>
 
-        <!-- keep your existing Google button and the "or" divider here, unchanged -->
-
         <form method="POST" action="login.php" novalidate>
             <div class="mb-2">
                 <label for="login" class="form-label small mb-1">Email or username</label>
@@ -123,6 +121,9 @@ $passwordInvalid = isset($errors['password']) || isset($errors['credentials']);
                 <?php elseif (isset($errors['credentials'])): ?>
                     <div class="invalid-feedback d-block"><?= htmlspecialchars($errors['credentials']) ?></div>
                 <?php endif; ?>
+                <div class="text-end mt-1">
+                    <a href="forgot-password.php" class="small">Forgot password?</a>
+                </div>
             </div>
 
             <button type="submit" class="btn btn-primary w-100">Log in</button>
