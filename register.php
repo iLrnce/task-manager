@@ -3,6 +3,7 @@ header('Cache-Control: no-store');
 session_start();
 require __DIR__ . '/config/db.php';
 require __DIR__ . '/config/mailer.php';
+require __DIR__ . '/config/validation.php';
 
 $errors = [];
 // inside the POST block, replacing the old $old = [...] line
@@ -30,17 +31,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors['email'] = 'Enter a valid email address.';
     }
 
-    // 4. Validate the password, one rule at a time
-    if (strlen($password) < 8) {
-        $errors['password'] = 'Use at least 8 characters.';
-    } elseif (preg_match('/\s/', $password)) {
-        $errors['password'] = 'Password cannot contain spaces.';
-    } elseif (!preg_match('/[A-Z]/', $password)) {
-        $errors['password'] = 'Add at least one uppercase letter.';
-    } elseif (!preg_match('/\d/', $password)) {
-        $errors['password'] = 'Add at least one number.';
-    } elseif (!preg_match('/[^A-Za-z0-9\s]/', $password)) {
-        $errors['password'] = 'Add at least one special character, like . or !';
+    // 4. Validate the password
+    if ($msg = validate_password($password)) {
+        $errors['password'] = $msg;
     }
 
     // 5. Confirm password
