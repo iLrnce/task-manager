@@ -1,6 +1,8 @@
 <?php
-require __DIR__ . '/config/db.php';
 header('Cache-Control: no-store');
+session_start();
+require __DIR__ . '/config/db.php';
+require __DIR__ . '/config/mailer.php';
 
 $errors = [];
 // inside the POST block, replacing the old $old = [...] line
@@ -66,22 +68,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // 7. No errors: save the user
+    // 7. Anti-spam: don't resend to the same email within 60 seconds
     if (!$errors) {
-        try {
-            $stmt = $pdo->prepare(
-                'INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)'
-            );
-            $stmt->execute([$username, $email, password_hash($password, PASSWORD_DEFAULT)]);
+        $stmt = $pdo->prepare(
+            'SELECT TIMESTAMPDIFF(SECOND, last_sent_at, NOW())
+             FROM pending_registrations WHERE email = ?'
+        );
+        $stmt->execute([$email]);
+        $since = $stmt->fetchColumn();
 
-            header('Location: login.php');
-            exit;
-        } catch (PDOException $e) {
-            // 23000 = duplicate key (two people registered the same name at once)
-            if ($e->getCode() === '23000') {
-                $errors['general'] = 'That username or email was just taken. Try another.';
-            } else {
-                $errors['general'] = 'Something went wrong. Please try again.';
+        if ($since !== false && (int) $since < 60) {
+            $errors['email'] = 'A code was just sent. Please wait a minute before trying again.';
+        }
+    }
+
+    // 8. Save a pending registration and email the code
+    if (!$errors) {
+        $otp = generate_otp();
+
+        try {
+            $pdo->prepare('DELETE FROM pending_registrations WHERE email = ?')->execute([$email]);
+
+            $stmt = $pdo->prepare(
+                'INSERT INTO pending_registrations
+                    (username, email, password_hash, otp_hash, attempts, expires_at, last_sent_at)
+                 VALUES (?, ?, ?, ?, 0, DATE_ADD(NOW(), INTERVAL 10 MINUTE), NOW())'
+            );
+            $stmt->execute([
+                $username,
+                $email,
+                password_hash($password, PASSWORD_DEFAULT),
+                password_hash($otp, PASSWORD_DEFAULT),
+            ]);
+
+            if (send_otp_email($email, $username, $otp)) {
+                $_SESSION['pending_email'] = $email;
+                header('Location: verify.php');
+                exit;
             }
+
+            $errors['general'] = 'We could not send the verification email. Please try again later.';
+        } catch (PDOException $e) {
+            $errors['general'] = 'Something went wrong. Please try again.';
         }
     }
 }
