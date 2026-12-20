@@ -24,26 +24,37 @@ require __DIR__ . '/includes/header.php';
 
 <div class="row g-3 mb-4">
     <div class="col-12 col-sm-4">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-muted small">Total tasks</div>
-                <div class="display-6 fw-bold"><?= (int) $stats['total'] ?></div>
+        <div class="card stat-card stat-total border-0 shadow-sm h-100">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Total tasks</div>
+                    <div class="display-6 fw-bold"><?= (int) $stats['total'] ?></div>
+                </div>
+                <span class="stat-icon"><i class="fa-solid fa-list-check"></i></span>
             </div>
         </div>
     </div>
+
     <div class="col-12 col-sm-4">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-muted small">Pending</div>
-                <div class="display-6 fw-bold text-warning"><?= (int) $stats['pending'] ?></div>
+        <div class="card stat-card stat-pending border-0 shadow-sm h-100">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Pending</div>
+                    <div class="display-6 fw-bold"><?= (int) $stats['pending'] ?></div>
+                </div>
+                <span class="stat-icon"><i class="fa-solid fa-hourglass-half"></i></span>
             </div>
         </div>
     </div>
+
     <div class="col-12 col-sm-4">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-muted small">Done</div>
-                <div class="display-6 fw-bold text-success"><?= (int) $stats['done'] ?></div>
+        <div class="card stat-card stat-done border-0 shadow-sm h-100">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Done</div>
+                    <div class="display-6 fw-bold"><?= (int) $stats['done'] ?></div>
+                </div>
+                <span class="stat-icon"><i class="fa-solid fa-circle-check"></i></span>
             </div>
         </div>
     </div>
