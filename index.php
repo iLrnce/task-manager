@@ -1,6 +1,9 @@
 <?php
 require __DIR__ . '/config/db.php';
 require __DIR__ . '/config/auth.php';
+require __DIR__ . '/config/helpers.php';
+
+purge_old_trash($pdo);
 
 $pageTitle  = 'Dashboard';
 $activePage = 'dashboard';
@@ -9,7 +12,7 @@ $stmt = $pdo->prepare(
     "SELECT COUNT(*) AS total,
             COALESCE(SUM(status = 'pending'), 0) AS pending,
             COALESCE(SUM(status = 'done'), 0) AS done
-     FROM tasks WHERE user_id = ?"
+     FROM tasks WHERE user_id = ? AND deleted_at IS NULL"
 );
 $stmt->execute([$currentUser['id']]);
 $stats = $stmt->fetch();

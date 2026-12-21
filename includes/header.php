@@ -65,6 +65,9 @@ $activePage  = $activePage ?? '';
                 <a class="nav-link <?= $activePage === 'tasks' ? 'active' : '' ?>" href="tasks.php">
                     <i class="fa-solid fa-list-check fa-fw me-2"></i>My tasks
                 </a>
+                <a class="nav-link <?= $activePage === 'trash' ? 'active' : '' ?>" href="trash.php">
+                    <i class="fa-solid fa-trash-can fa-fw me-2"></i>Trash
+                </a>
             </nav>
 
             <div class="mt-auto d-grid gap-2 pt-3">
