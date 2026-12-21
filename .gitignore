@@ -3,3 +3,5 @@ config/db.php
 *.log
 config/mail.php
 vendor/
+uploads/avatars/*
+!uploads/avatars/.htaccess

@@ -8,7 +8,7 @@ document.querySelectorAll(".toggle-password").forEach((btn) => {
   });
 });
 
-// Live password requirements checklist (register page only)
+// Live password requirements checklist
 const pwInput = document.getElementById("password");
 const pwRules = document.getElementById("pwRules");
 
@@ -17,12 +17,14 @@ if (pwInput && pwRules) {
     length: (v) => v.length >= 8,
     upper: (v) => /[A-Z]/.test(v),
     number: (v) => /\d/.test(v),
-    special: (v) => /[^A-Za-z0-9]/.test(v),
+    special: (v) => /[^A-Za-z0-9\s]/.test(v),
+    nospace: (v) => v.length > 0 && !/\s/.test(v),
   };
 
   const updateRules = () => {
     pwRules.querySelectorAll("li").forEach((li) => {
-      li.classList.toggle("ok", checks[li.dataset.rule](pwInput.value));
+      const check = checks[li.dataset.rule];
+      li.classList.toggle("ok", check ? check(pwInput.value) : false);
     });
   };
 
@@ -46,10 +48,15 @@ if (themeToggle) {
   });
 }
 
-const checks = {
-  length: (v) => v.length >= 8,
-  upper: (v) => /[A-Z]/.test(v),
-  number: (v) => /\d/.test(v),
-  special: (v) => /[^A-Za-z0-9\s]/.test(v),
-  nospace: (v) => v.length > 0 && !/\s/.test(v),
-};
+// Profile photo: open the file picker, upload as soon as a file is chosen
+const avatarButton = document.getElementById("avatarButton");
+const avatarInput = document.getElementById("avatarInput");
+
+if (avatarButton && avatarInput) {
+  avatarButton.addEventListener("click", () => avatarInput.click());
+  avatarInput.addEventListener("change", () => {
+    if (avatarInput.files.length) {
+      avatarInput.form.submit();
+    }
+  });
+}

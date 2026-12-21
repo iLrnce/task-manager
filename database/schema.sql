@@ -53,3 +53,16 @@ CREATE TABLE login_otps (
     last_sent_at DATETIME NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+ALTER TABLE users ADD COLUMN avatar VARCHAR(255) NULL;
+
+CREATE TABLE profile_changes (
+    user_id INT UNSIGNED PRIMARY KEY,
+    field ENUM('username', 'email', 'password') NOT NULL,
+    new_value VARCHAR(255) NOT NULL,
+    otp_hash VARCHAR(255) NOT NULL,
+    attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    expires_at DATETIME NOT NULL,
+    last_sent_at DATETIME NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
