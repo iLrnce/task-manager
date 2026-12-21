@@ -276,11 +276,6 @@ require __DIR__ . '/includes/header.php';
     </div>
 <?php endif; ?>
 
-<!-- The + button -->
-<button type="button" class="fab" data-bs-toggle="modal" data-bs-target="#taskModal" aria-label="Add task">
-    <i class="fa-solid fa-plus"></i>
-</button>
-
 <!-- Add task window -->
 <div class="modal fade" id="taskModal" tabindex="-1" aria-labelledby="taskModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
