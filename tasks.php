@@ -165,9 +165,14 @@ require __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 fw-bold mb-0">My tasks</h1>
-    <a href="trash.php" class="btn btn-sm btn-outline-secondary">
-        <i class="fa-solid fa-trash-can me-1"></i>Trash
-    </a>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#taskModal">
+            <i class="fa-solid fa-plus me-1"></i>Add task
+        </button>
+        <a href="trash.php" class="btn btn-sm btn-outline-secondary">
+            <i class="fa-solid fa-trash-can me-1"></i>Trash
+        </a>
+    </div>
 </div>
 
 <?php if ($flash): ?>
