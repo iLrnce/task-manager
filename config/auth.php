@@ -12,7 +12,7 @@ if (empty($_SESSION['user_id'])) {
     exit;
 }
 
-$stmt = $pdo->prepare('SELECT id, username, email FROM users WHERE id = ?');
+$stmt = $pdo->prepare('SELECT id, username, email, avatar FROM users WHERE id = ?');
 $stmt->execute([$_SESSION['user_id']]);
 $currentUser = $stmt->fetch();
 
@@ -23,5 +23,3 @@ if (!$currentUser) {
     header('Location: login.php');
     exit;
 }
-
-$stmt = $pdo->prepare('SELECT id, username, email, avatar FROM users WHERE id = ?');
