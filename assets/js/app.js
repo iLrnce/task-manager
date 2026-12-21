@@ -241,3 +241,74 @@ if (taskModalEl) {
     document.getElementById("title").focus();
   });
 }
+
+// ---- Edit task window ----
+const editModalEl = document.getElementById("editModal");
+
+if (editModalEl) {
+  const editDueInput = document.getElementById("edit_due_at");
+  const editRemaining = document.getElementById("editDueRemaining");
+
+  const updateEditDue = () => {
+    if (!editDueInput.value) {
+      editRemaining.textContent = "Pick a deadline to see the time remaining.";
+      return;
+    }
+    const r = describeRemaining(new Date(editDueInput.value));
+    editRemaining.textContent = r.overdue
+      ? r.text
+      : "Time remaining: " + r.text.replace(/ left$/, "");
+  };
+
+  // Fill the window from the button that opened it
+  editModalEl.addEventListener("show.bs.modal", (e) => {
+    const btn = e.relatedTarget;
+    if (btn && btn.dataset.id) {
+      document.getElementById("edit_id").value = btn.dataset.id;
+      document.getElementById("edit_title").value = btn.dataset.title || "";
+      document.getElementById("edit_description").value =
+        btn.dataset.description || "";
+      editDueInput.value = btn.dataset.due || "";
+    }
+    updateEditDue();
+  });
+
+  editModalEl.addEventListener("shown.bs.modal", () => {
+    document.getElementById("edit_title").focus();
+  });
+  editDueInput.addEventListener("input", updateEditDue);
+}
+
+// ---- Trash page: select all, bulk buttons, confirmations ----
+const trashForm = document.getElementById("trashForm");
+
+if (trashForm) {
+  const boxes = [...trashForm.querySelectorAll(".trash-check")];
+  const trashAll = document.getElementById("trashAll");
+  const trashCount = document.getElementById("trashCount");
+  const bulkButtons = trashForm.querySelectorAll(".bulk-btn");
+
+  const syncTrash = () => {
+    const n = boxes.filter((b) => b.checked).length;
+    trashCount.textContent = n ? n + " selected" : "Select tasks";
+    bulkButtons.forEach((b) => (b.disabled = n === 0));
+    trashAll.checked = n > 0 && n === boxes.length;
+    trashAll.indeterminate = n > 0 && n < boxes.length;
+  };
+
+  trashAll.addEventListener("change", () => {
+    boxes.forEach((b) => (b.checked = trashAll.checked));
+    syncTrash();
+  });
+  boxes.forEach((b) => b.addEventListener("change", syncTrash));
+
+  // Ask before anything marked data-confirm is submitted
+  trashForm.addEventListener("submit", (e) => {
+    const btn = e.submitter;
+    if (btn && btn.dataset.confirm && !confirm(btn.dataset.confirm)) {
+      e.preventDefault();
+    }
+  });
+
+  syncTrash();
+}

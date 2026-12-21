@@ -398,3 +398,10 @@
 .time-soon {
   color: #d97706;
 }
+
+.task-actions {
+  flex-shrink: 0;
+}
+.trash-check {
+  cursor: pointer;
+}
