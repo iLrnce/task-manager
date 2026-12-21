@@ -36,7 +36,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $params = array_merge($ids, [$userId]);
 
             if ($do === 'restore') {
-                $sql = "UPDATE tasks SET deleted_at = NULL
+                $sql = "UPDATE tasks SET
+                            due_at = CASE
+                                WHEN status = 'pending' AND due_at IS NOT NULL
+                                     AND due_at < (NOW() - INTERVAL 24 HOUR)
+                                THEN NOW() + INTERVAL 1 DAY ELSE due_at END,
+                            completed_at = CASE
+                                WHEN status = 'done'
+                                     AND COALESCE(completed_at, due_at) < (NOW() - INTERVAL 24 HOUR)
+                                THEN NOW() ELSE completed_at END,
+                            deleted_at = NULL
                         WHERE id IN ($marks) AND user_id = ? AND deleted_at IS NOT NULL";
                 $msg = count($ids) === 1 ? 'Task restored.' : count($ids) . ' tasks restored.';
             } else {
