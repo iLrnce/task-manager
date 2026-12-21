@@ -87,8 +87,8 @@ require __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-1">
     <h1 class="h3 fw-bold mb-0">Trash</h1>
-    <a href="tasks.php" class="btn btn-sm btn-outline-secondary">
-        <i class="fa-solid fa-arrow-left me-1"></i>My tasks
+    <a href="index.php" class="btn btn-sm btn-outline-secondary">
+        <i class="fa-solid fa-arrow-left me-1"></i>Dashboard
     </a>
 </div>
 <p class="text-muted small mb-3">Tasks in the trash are deleted permanently after 7 days.</p>
