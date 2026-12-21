@@ -109,3 +109,47 @@ function send_login_code_email(string $to, string $username, string $otp): bool
         return false;
     }
 }
+
+function send_mail(string $to, string $subject, string $html, string $text): bool
+{
+    $cfg  = require __DIR__ . '/mail.php';
+    $mail = new PHPMailer(true);
+
+    try {
+        $mail->isSMTP();
+        $mail->Host       = $cfg['host'];
+        $mail->SMTPAuth   = true;
+        $mail->Username   = $cfg['username'];
+        $mail->Password   = $cfg['password'];
+        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Port       = $cfg['port'];
+
+        $mail->setFrom($cfg['from_email'], $cfg['from_name']);
+        $mail->addAddress($to);
+
+        $mail->isHTML(true);
+        $mail->Subject = $subject;
+        $mail->Body    = $html;
+        $mail->AltBody = $text;
+
+        $mail->send();
+        return true;
+    } catch (Exception $e) {
+        error_log('Mail error: ' . $mail->ErrorInfo);
+        return false;
+    }
+}
+
+function send_profile_code_email(string $to, string $username, string $otp, string $field): bool
+{
+    $labels = ['username' => 'username', 'email' => 'email address', 'password' => 'password'];
+    $what   = $labels[$field] ?? 'profile';
+
+    $html = '<p>Hi ' . htmlspecialchars($username) . ',</p>'
+        . '<p>We received a request to change your ' . $what . '. Your code is:</p>'
+        . '<p style="font-size:28px;font-weight:bold;letter-spacing:6px;">' . $otp . '</p>'
+        . '<p>It expires in 10 minutes. If this was not you, change your password right away.</p>';
+    $text = "Hi $username, your code to change your $what is $otp. It expires in 10 minutes.";
+
+    return send_mail($to, 'Confirm your profile change', $html, $text);
+}

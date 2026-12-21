@@ -21,13 +21,20 @@ $activePage  = $activePage ?? '';
     <script src="https://kit.fontawesome.com/7da880ac67.js" crossorigin="anonymous"></script>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="assets/css/style.css" rel="stylesheet">
+    <?= $extraHead ?? '' ?>
 </head>
 
 <body class="app-page">
     <nav class="navbar bg-body border-bottom sticky-top">
         <div class="container-fluid px-3 px-md-4">
             <a href="index.php" class="d-flex align-items-center gap-2 text-decoration-none text-body">
-                <span class="avatar"><?= htmlspecialchars($initial) ?></span>
+                <span class="avatar">
+                    <?php if (!empty($currentUser['avatar'])): ?>
+                        <img src="uploads/avatars/<?= htmlspecialchars($currentUser['avatar']) ?>" alt="">
+                    <?php else: ?>
+                        <?= htmlspecialchars($initial) ?>
+                    <?php endif; ?>
+                </span>
                 <span class="fw-semibold text-truncate navbar-username">
                     <?= htmlspecialchars($displayName !== '' ? $displayName : $currentUser['email']) ?>
                 </span>
@@ -51,6 +58,9 @@ $activePage  = $activePage ?? '';
             <nav class="nav nav-pills flex-column gap-1">
                 <a class="nav-link <?= $activePage === 'dashboard' ? 'active' : '' ?>" href="index.php">
                     <i class="fa-solid fa-gauge fa-fw me-2"></i>Dashboard
+                </a>
+                <a class="nav-link <?= $activePage === 'profile' ? 'active' : '' ?>" href="profile.php">
+                    <i class="fa-solid fa-user fa-fw me-2"></i>Profile
                 </a>
                 <a class="nav-link disabled" aria-disabled="true">
                     <i class="fa-solid fa-list-check fa-fw me-2"></i>My tasks

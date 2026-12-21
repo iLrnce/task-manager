@@ -23,3 +23,5 @@ if (!$currentUser) {
     header('Location: login.php');
     exit;
 }
+
+$stmt = $pdo->prepare('SELECT id, username, email, avatar FROM users WHERE id = ?');
