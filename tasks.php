@@ -3,13 +3,44 @@ require __DIR__ . '/config/db.php';
 require __DIR__ . '/config/auth.php';
 require __DIR__ . '/config/helpers.php';
 
+purge_old_trash($pdo);
+
+// Returns [errors, DateTime|null]. Error keys: title, description, due_at
+function validate_task(string $title, string $description, string $dueRaw): array
+{
+    $errors = [];
+
+    if ($title === '') {
+        $errors['title'] = 'Enter a task name.';
+    } elseif (mb_strlen($title) > 150) {
+        $errors['title'] = 'Keep the name under 150 characters.';
+    }
+
+    if (mb_strlen($description) > 1000) {
+        $errors['description'] = 'Keep the description under 1000 characters.';
+    }
+
+    $due = null;
+    if ($dueRaw === '') {
+        $errors['due_at'] = 'Choose a deadline.';
+    } else {
+        $due = DateTime::createFromFormat('Y-m-d\TH:i', $dueRaw);
+        if (!$due || $due->format('Y-m-d\TH:i') !== $dueRaw) {
+            $errors['due_at'] = 'Enter a valid date and time.';
+        }
+    }
+
+    return [$errors, $due];
+}
+
 $pageTitle  = 'My tasks';
 $activePage = 'tasks';
 $userId     = (int) $currentUser['id'];
 
-$errors    = [];
-$old       = ['title' => '', 'description' => '', 'due_at' => ''];
-$openModal = false;
+$errors      = [];
+$old         = ['title' => '', 'description' => '', 'due_at' => ''];
+$editOld     = ['id' => '', 'title' => '', 'description' => '', 'due_at' => ''];
+$openModalId = '';
 
 $flash = $_SESSION['flash'] ?? '';
 unset($_SESSION['flash']);
@@ -21,31 +52,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $action = $_POST['action'] ?? '';
 
         if ($action === 'add') {
-            $openModal   = true; // reopen the window if something is wrong
+            $openModalId = 'taskModal';
             $title       = trim($_POST['title'] ?? '');
             $description = trim($_POST['description'] ?? '');
             $dueRaw      = trim($_POST['due_at'] ?? '');
             $old = ['title' => $title, 'description' => $description, 'due_at' => $dueRaw];
 
-            if ($title === '') {
-                $errors['title'] = 'Enter a task name.';
-            } elseif (mb_strlen($title) > 150) {
-                $errors['title'] = 'Keep the name under 150 characters.';
-            }
-
-            if (mb_strlen($description) > 1000) {
-                $errors['description'] = 'Keep the description under 1000 characters.';
-            }
-
-            $due = null;
-            if ($dueRaw === '') {
-                $errors['due_at'] = 'Choose a deadline.';
-            } else {
-                $due = DateTime::createFromFormat('Y-m-d\TH:i', $dueRaw);
-                if (!$due || $due->format('Y-m-d\TH:i') !== $dueRaw) {
-                    $errors['due_at'] = 'Enter a valid date and time.';
-                }
-            }
+            [$errors, $due] = validate_task($title, $description, $dueRaw);
 
             if (!$errors) {
                 $pdo->prepare(
@@ -61,19 +74,73 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 header('Location: tasks.php');
                 exit;
             }
+        } elseif ($action === 'edit') {
+            $openModalId = 'editModal';
+            $taskId      = (int) ($_POST['edit_id'] ?? 0);
+            $title       = trim($_POST['edit_title'] ?? '');
+            $description = trim($_POST['edit_description'] ?? '');
+            $dueRaw      = trim($_POST['edit_due_at'] ?? '');
+            $editOld = [
+                'id' => $taskId,
+                'title' => $title,
+                'description' => $description,
+                'due_at' => $dueRaw,
+            ];
+
+            // The task must exist, belong to this user, and not be in the trash
+            $stmt = $pdo->prepare('SELECT id FROM tasks WHERE id = ? AND user_id = ? AND deleted_at IS NULL');
+            $stmt->execute([$taskId, $userId]);
+
+            if (!$stmt->fetch()) {
+                $errors['general'] = 'That task no longer exists.';
+                $openModalId = '';
+            } else {
+                [$found, $due] = validate_task($title, $description, $dueRaw);
+                foreach ($found as $key => $msg) {
+                    $errors['edit_' . $key] = $msg;
+                }
+
+                if (!$errors) {
+                    $pdo->prepare(
+                        'UPDATE tasks SET title = ?, description = ?, due_at = ?
+                         WHERE id = ? AND user_id = ? AND deleted_at IS NULL'
+                    )->execute([
+                        $title,
+                        $description !== '' ? $description : null,
+                        $due->format('Y-m-d H:i:00'),
+                        $taskId,
+                        $userId,
+                    ]);
+
+                    $_SESSION['flash'] = 'Task updated.';
+                    header('Location: tasks.php');
+                    exit;
+                }
+            }
         } elseif ($action === 'toggle') {
             $taskId = (int) ($_POST['id'] ?? 0);
             $done   = ($_POST['done'] ?? '') === '1';
 
-            // "AND user_id = ?" means you can only change your own tasks
             if ($done) {
-                $sql = "UPDATE tasks SET status = 'done', completed_at = NOW() WHERE id = ? AND user_id = ?";
+                $sql = "UPDATE tasks SET status = 'done', completed_at = NOW()
+                        WHERE id = ? AND user_id = ? AND deleted_at IS NULL";
             } else {
-                $sql = "UPDATE tasks SET status = 'pending', completed_at = NULL WHERE id = ? AND user_id = ?";
+                $sql = "UPDATE tasks SET status = 'pending', completed_at = NULL
+                        WHERE id = ? AND user_id = ? AND deleted_at IS NULL";
             }
             $pdo->prepare($sql)->execute([$taskId, $userId]);
 
             $_SESSION['flash'] = $done ? 'Task completed.' : 'Task moved back to pending.';
+            header('Location: tasks.php');
+            exit;
+        } elseif ($action === 'delete') {
+            $taskId = (int) ($_POST['id'] ?? 0);
+
+            $pdo->prepare(
+                'UPDATE tasks SET deleted_at = NOW() WHERE id = ? AND user_id = ? AND deleted_at IS NULL'
+            )->execute([$taskId, $userId]);
+
+            $_SESSION['flash'] = 'Task moved to trash.';
             header('Location: tasks.php');
             exit;
         }
@@ -82,15 +149,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $stmt = $pdo->prepare(
     "SELECT id, title, description, status, due_at, completed_at
-     FROM tasks WHERE user_id = ?
+     FROM tasks WHERE user_id = ? AND deleted_at IS NULL
      ORDER BY (status = 'done') ASC, due_at IS NULL ASC, due_at ASC, id DESC"
 );
 $stmt->execute([$userId]);
 $tasks = $stmt->fetchAll();
 
-if ($openModal) {
+if ($openModalId !== '') {
     $extraFoot = '<script>document.addEventListener("DOMContentLoaded",function(){'
-        . 'new bootstrap.Modal(document.getElementById("taskModal")).show();});</script>';
+        . 'new bootstrap.Modal(document.getElementById("' . $openModalId . '")).show();});</script>';
 }
 
 require __DIR__ . '/includes/header.php';
@@ -98,6 +165,9 @@ require __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 fw-bold mb-0">My tasks</h1>
+    <a href="trash.php" class="btn btn-sm btn-outline-secondary">
+        <i class="fa-solid fa-trash-can me-1"></i>Trash
+    </a>
 </div>
 
 <?php if ($flash): ?>
@@ -157,19 +227,42 @@ require __DIR__ . '/includes/header.php';
                                 <?php endif; ?>
                             </div>
 
-                            <form method="POST" action="tasks.php">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="action" value="toggle">
-                                <input type="hidden" name="id" value="<?= (int) $task['id'] ?>">
-                                <input type="hidden" name="done" value="<?= $isDone ? '0' : '1' ?>">
-                                <?php if ($isDone): ?>
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Undo</button>
-                                <?php else: ?>
-                                    <button type="submit" class="btn btn-sm btn-success">
-                                        <i class="fa-solid fa-check me-1"></i>Complete
+                            <div class="task-actions d-flex flex-column align-items-end gap-2">
+                                <form method="POST" action="tasks.php">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="action" value="toggle">
+                                    <input type="hidden" name="id" value="<?= (int) $task['id'] ?>">
+                                    <input type="hidden" name="done" value="<?= $isDone ? '0' : '1' ?>">
+                                    <?php if ($isDone): ?>
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Undo</button>
+                                    <?php else: ?>
+                                        <button type="submit" class="btn btn-sm btn-success">
+                                            <i class="fa-solid fa-check me-1"></i>Complete
+                                        </button>
+                                    <?php endif; ?>
+                                </form>
+
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                                        data-bs-toggle="modal" data-bs-target="#editModal"
+                                        data-id="<?= (int) $task['id'] ?>"
+                                        data-title="<?= htmlspecialchars($task['title']) ?>"
+                                        data-description="<?= htmlspecialchars($task['description'] ?? '') ?>"
+                                        data-due="<?= $task['due_at'] ? htmlspecialchars(date('Y-m-d\TH:i', strtotime($task['due_at']))) : '' ?>"
+                                        aria-label="Edit task">
+                                        <i class="fa-solid fa-pen"></i>
                                     </button>
-                                <?php endif; ?>
-                            </form>
+
+                                    <form method="POST" action="tasks.php">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="id" value="<?= (int) $task['id'] ?>">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Move to trash">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -233,6 +326,62 @@ require __DIR__ . '/includes/header.php';
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="submit" class="btn btn-primary">Add task</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit task window -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="POST" action="tasks.php" class="modal-content" novalidate>
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="edit_id" id="edit_id" value="<?= htmlspecialchars((string) $editOld['id']) ?>">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="editModalLabel">Edit task</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="edit_title" class="form-label small mb-1">Task name</label>
+                    <input type="text"
+                        class="form-control <?= isset($errors['edit_title']) ? 'is-invalid' : '' ?>"
+                        id="edit_title" name="edit_title" maxlength="150"
+                        value="<?= htmlspecialchars($editOld['title']) ?>">
+                    <?php if (isset($errors['edit_title'])): ?>
+                        <div class="invalid-feedback"><?= htmlspecialchars($errors['edit_title']) ?></div>
+                    <?php endif; ?>
+                </div>
+
+                <div class="mb-3">
+                    <label for="edit_description" class="form-label small mb-1">Description <span class="text-muted">(optional)</span></label>
+                    <textarea
+                        class="form-control <?= isset($errors['edit_description']) ? 'is-invalid' : '' ?>"
+                        id="edit_description" name="edit_description" rows="3" maxlength="1000"><?= htmlspecialchars($editOld['description']) ?></textarea>
+                    <?php if (isset($errors['edit_description'])): ?>
+                        <div class="invalid-feedback"><?= htmlspecialchars($errors['edit_description']) ?></div>
+                    <?php endif; ?>
+                </div>
+
+                <div class="mb-1">
+                    <label for="edit_due_at" class="form-label small mb-1">Deadline</label>
+                    <input type="datetime-local"
+                        class="form-control <?= isset($errors['edit_due_at']) ? 'is-invalid' : '' ?>"
+                        id="edit_due_at" name="edit_due_at"
+                        value="<?= htmlspecialchars($editOld['due_at']) ?>">
+                    <?php if (isset($errors['edit_due_at'])): ?>
+                        <div class="invalid-feedback"><?= htmlspecialchars($errors['edit_due_at']) ?></div>
+                    <?php endif; ?>
+                    <div class="form-text" id="editDueRemaining">Pick a deadline to see the time remaining.</div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save changes</button>
             </div>
         </form>
     </div>
