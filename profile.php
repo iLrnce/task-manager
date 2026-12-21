@@ -450,7 +450,6 @@ require __DIR__ . '/includes/header.php';
                                 <li data-rule="upper">One uppercase letter</li>
                                 <li data-rule="number">One number</li>
                                 <li data-rule="special">One special character (e.g. . ! @ #)</li>
-                                <li data-rule="nospace">No spaces</li>
                             </ul>
                         </div>
 
