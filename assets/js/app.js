@@ -53,3 +53,16 @@ const checks = {
   special: (v) => /[^A-Za-z0-9\s]/.test(v),
   nospace: (v) => v.length > 0 && !/\s/.test(v),
 };
+
+// Profile photo: open the file picker, upload as soon as a file is chosen
+const avatarButton = document.getElementById("avatarButton");
+const avatarInput = document.getElementById("avatarInput");
+
+if (avatarButton && avatarInput) {
+  avatarButton.addEventListener("click", () => avatarInput.click());
+  avatarInput.addEventListener("change", () => {
+    if (avatarInput.files.length) {
+      avatarInput.form.submit();
+    }
+  });
+}

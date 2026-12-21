@@ -289,3 +289,42 @@
 .stat-done {
   --stat: #10b981;
 }
+
+/* Profile */
+.avatar {
+  overflow: hidden;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.avatar-lg {
+  width: 112px;
+  height: 112px;
+  font-size: 2.6rem;
+}
+.avatar-wrap {
+  position: relative;
+  width: 112px;
+}
+.avatar-edit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--bs-body-bg);
+  background: var(--brand);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.avatar-edit:hover {
+  background: var(--brand-dark);
+}
+.profile-wrap {
+  max-width: 520px;
+}
