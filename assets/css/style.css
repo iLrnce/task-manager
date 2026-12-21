@@ -328,3 +328,35 @@
 .profile-wrap {
   max-width: 520px;
 }
+
+/* Photo cropper */
+.crop-stage {
+  height: 340px;
+  background: #111;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+.crop-stage img {
+  display: block;
+  max-width: 100%;
+}
+/* Circular frame, to match how the photo will be shown */
+.cropper-view-box,
+.cropper-face {
+  border-radius: 50%;
+}
+.cropper-view-box {
+  outline: 0;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+
+/* Edit / Close button label */
+.edit-toggle .when-open {
+  display: none;
+}
+.edit-toggle[aria-expanded="true"] .when-closed {
+  display: none;
+}
+.edit-toggle[aria-expanded="true"] .when-open {
+  display: inline;
+}
