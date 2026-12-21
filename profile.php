@@ -253,6 +253,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $displayName = $currentUser['username'] ?? '';
 $initial     = strtoupper(mb_substr($displayName !== '' ? $displayName : $currentUser['email'], 0, 1));
 
+$extraHead = '<link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" rel="stylesheet">';
+$extraFoot = '<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>';
 require __DIR__ . '/includes/header.php';
 ?>
 
@@ -285,6 +287,7 @@ require __DIR__ . '/includes/header.php';
             </div>
         </form>
 
+        <div class="text-danger small mt-2" id="avatarClientError"></div>
         <?php if (isset($errors['avatar'])): ?>
             <div class="text-danger small mt-2"><?= htmlspecialchars($errors['avatar']) ?></div>
         <?php endif; ?>
@@ -299,9 +302,12 @@ require __DIR__ . '/includes/header.php';
         <!-- Username -->
         <div class="d-flex justify-content-center align-items-center gap-2 mt-3">
             <h1 class="h4 fw-bold mb-0"><?= htmlspecialchars($displayName) ?></h1>
-            <button class="btn btn-sm btn-outline-secondary" type="button"
-                data-bs-toggle="collapse" data-bs-target="#editUsername" aria-label="Edit username">
-                <i class="fa-solid fa-pen"></i>
+            <button class="btn btn-sm btn-outline-secondary edit-toggle" type="button"
+                data-bs-toggle="collapse" data-bs-target="#editUsername"
+                aria-expanded="<?= $open === 'username' ? 'true' : 'false' ?>" aria-controls="editUsername"
+                aria-label="Edit username">
+                <span class="when-closed"><i class="fa-solid fa-pen"></i></span>
+                <span class="when-open"><i class="fa-solid fa-xmark"></i></span>
             </button>
         </div>
 
@@ -333,8 +339,12 @@ require __DIR__ . '/includes/header.php';
                         <div class="text-muted small">Email</div>
                         <div class="fw-semibold"><?= htmlspecialchars(mask_email($currentUser['email'])) ?></div>
                     </div>
-                    <button class="btn btn-sm btn-outline-secondary" type="button"
-                        data-bs-toggle="collapse" data-bs-target="#editEmail">Edit</button>
+                    <button class="btn btn-sm btn-outline-secondary edit-toggle" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#editEmail"
+                        aria-expanded="<?= $open === 'email' ? 'true' : 'false' ?>" aria-controls="editEmail">
+                        <span class="when-closed">Edit</span>
+                        <span class="when-open">Close</span>
+                    </button>
                 </div>
 
                 <div class="collapse <?= $open === 'email' ? 'show' : '' ?>" id="editEmail">
@@ -380,8 +390,12 @@ require __DIR__ . '/includes/header.php';
                         <div class="text-muted small">Password</div>
                         <div class="fw-semibold">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</div>
                     </div>
-                    <button class="btn btn-sm btn-outline-secondary" type="button"
-                        data-bs-toggle="collapse" data-bs-target="#editPassword">Edit</button>
+                    <button class="btn btn-sm btn-outline-secondary edit-toggle" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#editPassword"
+                        aria-expanded="<?= $open === 'password' ? 'true' : 'false' ?>" aria-controls="editPassword">
+                        <span class="when-closed">Edit</span>
+                        <span class="when-open">Close</span>
+                    </button>
                 </div>
 
                 <div class="collapse <?= $open === 'password' ? 'show' : '' ?>" id="editPassword">
@@ -446,6 +460,36 @@ require __DIR__ . '/includes/header.php';
                 </div>
             </div>
 
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="cropModal" tabindex="-1" aria-labelledby="cropModalLabel"
+    aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cropModalLabel">Adjust your photo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="crop-stage">
+                    <img id="cropImage" alt="Photo to crop">
+                </div>
+                <div class="d-flex align-items-center gap-2 mt-3">
+                    <i class="fa-solid fa-image small text-muted"></i>
+                    <input type="range" class="form-range" id="cropZoom" min="0" max="1" step="0.01" value="0"
+                        aria-label="Zoom">
+                    <i class="fa-solid fa-image text-muted"></i>
+                </div>
+                <p class="text-muted small text-center mb-0 mt-2">
+                    Drag to move the photo. Use the slider or scroll to zoom.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="cropSave">Save photo</button>
+            </div>
         </div>
     </div>
 </div>
