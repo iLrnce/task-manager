@@ -4,6 +4,7 @@ require __DIR__ . '/config/auth.php';
 require __DIR__ . '/config/helpers.php';
 
 purge_old_trash($pdo);
+purge_expired_tasks($pdo);
 
 // Returns [errors, DateTime|null]. Error keys: title, description, due_at
 function validate_task(string $title, string $description, string $dueRaw): array
@@ -148,7 +149,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $stmt = $pdo->prepare(
-    "SELECT id, title, description, status, due_at, completed_at
+    "SELECT id, title, description, status, due_at, completed_at,
+            (due_at IS NOT NULL AND due_at < NOW()) AS is_overdue,
+            CASE
+                WHEN status = 'done' THEN DATE_ADD(COALESCE(completed_at, due_at), INTERVAL 24 HOUR)
+                WHEN due_at IS NOT NULL THEN DATE_ADD(due_at, INTERVAL 24 HOUR)
+            END AS purge_at
      FROM tasks WHERE user_id = ? AND deleted_at IS NULL
      ORDER BY (status = 'done') ASC, due_at IS NULL ASC, due_at ASC, id DESC"
 );
@@ -284,6 +290,14 @@ require __DIR__ . '/includes/header.php';
                                                 data-due="<?= htmlspecialchars(str_replace(' ', 'T', $task['due_at'])) ?>"></span>
                                         </div>
                                     <?php endif; ?>
+                                <?php endif; ?>
+
+                                <?php if (!empty($task['purge_at']) && ($isDone || $task['is_overdue'])): ?>
+                                    <div class="small text-danger mt-1 purge-note"
+                                        data-purge="<?= htmlspecialchars(str_replace(' ', 'T', $task['purge_at'])) ?>">
+                                        <i class="fa-solid fa-triangle-exclamation me-1"></i>
+                                        <span></span>
+                                    </div>
                                 <?php endif; ?>
                             </div>
 
