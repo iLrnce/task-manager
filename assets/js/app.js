@@ -312,3 +312,22 @@ if (trashForm) {
 
   syncTrash();
 }
+
+// ---- Auto-delete warnings on completed and overdue tasks ----
+const purgeNotes = document.querySelectorAll(".purge-note[data-purge]");
+
+function refreshPurgeNotes() {
+  purgeNotes.forEach((note) => {
+    const r = describeRemaining(new Date(note.dataset.purge));
+    note.querySelector("span").textContent = r.overdue
+      ? "Being deleted now. Refresh the page."
+      : "Deletes automatically in " +
+        r.text.replace(/ left$/, "") +
+        ". This can't be undone.";
+  });
+}
+
+if (purgeNotes.length) {
+  refreshPurgeNotes();
+  setInterval(refreshPurgeNotes, 30000);
+}
