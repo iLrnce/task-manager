@@ -73,3 +73,7 @@ ALTER TABLE tasks
     ADD COLUMN due_at DATETIME NULL AFTER description,
     ADD COLUMN completed_at DATETIME NULL AFTER status,
     DROP COLUMN due_date;
+
+ALTER TABLE tasks
+    ADD COLUMN deleted_at DATETIME NULL AFTER completed_at,
+    ADD INDEX idx_tasks_trash (user_id, deleted_at);
