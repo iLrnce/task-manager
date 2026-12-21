@@ -48,3 +48,21 @@ function purge_old_trash(PDO $pdo): void
 {
     $pdo->exec('DELETE FROM tasks WHERE deleted_at IS NOT NULL AND deleted_at < (NOW() - INTERVAL 7 DAY)');
 }
+
+// Permanently remove tasks 24 hours after they were completed,
+// and pending tasks 24 hours after their deadline passed.
+// Tasks already in the trash are left to the trash's own 7-day rule.
+function purge_expired_tasks(PDO $pdo): void
+{
+    $pdo->exec(
+        "DELETE FROM tasks
+         WHERE deleted_at IS NULL
+           AND (
+                (status = 'done'
+                 AND COALESCE(completed_at, due_at) < (NOW() - INTERVAL 24 HOUR))
+             OR (status = 'pending'
+                 AND due_at IS NOT NULL
+                 AND due_at < (NOW() - INTERVAL 24 HOUR))
+           )"
+    );
+}
