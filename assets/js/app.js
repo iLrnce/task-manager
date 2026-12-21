@@ -174,3 +174,141 @@ if (
       );
   });
 }
+
+// ---- Tasks page: time remaining ----
+function describeRemaining(due) {
+  const diff = due.getTime() - Date.now();
+  const mins = Math.floor(Math.abs(diff) / 60000);
+  const days = Math.floor(mins / 1440);
+  const hours = Math.floor((mins % 1440) / 60);
+  const minutes = mins % 60;
+
+  const parts = [];
+  if (days) parts.push(days + (days === 1 ? " day" : " days"));
+  if (hours) parts.push(hours + (hours === 1 ? " hour" : " hours"));
+  if (!days && (minutes || !hours)) {
+    parts.push(minutes + (minutes === 1 ? " minute" : " minutes"));
+  }
+  const text = parts.slice(0, 2).join(" ");
+
+  return {
+    text: diff >= 0 ? text + " left" : "Overdue by " + text,
+    overdue: diff < 0,
+    soon: diff >= 0 && diff < 24 * 60 * 60 * 1000,
+  };
+}
+
+// Countdown on each task card, refreshed every 30 seconds
+const timeLeftEls = document.querySelectorAll(".time-left[data-due]");
+
+function refreshTimeLeft() {
+  timeLeftEls.forEach((el) => {
+    const r = describeRemaining(new Date(el.dataset.due));
+    el.textContent = r.text;
+    el.classList.toggle("text-danger", r.overdue);
+    el.classList.toggle("time-soon", r.soon);
+  });
+}
+
+if (timeLeftEls.length) {
+  refreshTimeLeft();
+  setInterval(refreshTimeLeft, 30000);
+}
+
+// Live "time remaining" line under the deadline field in the add window
+const dueInput = document.getElementById("due_at");
+const dueRemaining = document.getElementById("dueRemaining");
+
+if (dueInput && dueRemaining) {
+  const updateDue = () => {
+    if (!dueInput.value) {
+      dueRemaining.textContent = "Pick a deadline to see the time remaining.";
+      return;
+    }
+    const r = describeRemaining(new Date(dueInput.value));
+    dueRemaining.textContent = r.overdue
+      ? r.text
+      : "Time remaining: " + r.text.replace(/ left$/, "");
+  };
+  dueInput.addEventListener("input", updateDue);
+  updateDue(); // also covers a value refilled after an error
+}
+
+// Put the cursor in the name field when the add window opens
+const taskModalEl = document.getElementById("taskModal");
+if (taskModalEl) {
+  taskModalEl.addEventListener("shown.bs.modal", () => {
+    document.getElementById("title").focus();
+  });
+}
+
+// ---- Edit task window ----
+const editModalEl = document.getElementById("editModal");
+
+if (editModalEl) {
+  const editDueInput = document.getElementById("edit_due_at");
+  const editRemaining = document.getElementById("editDueRemaining");
+
+  const updateEditDue = () => {
+    if (!editDueInput.value) {
+      editRemaining.textContent = "Pick a deadline to see the time remaining.";
+      return;
+    }
+    const r = describeRemaining(new Date(editDueInput.value));
+    editRemaining.textContent = r.overdue
+      ? r.text
+      : "Time remaining: " + r.text.replace(/ left$/, "");
+  };
+
+  // Fill the window from the button that opened it
+  editModalEl.addEventListener("show.bs.modal", (e) => {
+    const btn = e.relatedTarget;
+    if (btn && btn.dataset.id) {
+      document.getElementById("edit_id").value = btn.dataset.id;
+      document.getElementById("edit_title").value = btn.dataset.title || "";
+      document.getElementById("edit_description").value =
+        btn.dataset.description || "";
+      editDueInput.value = btn.dataset.due || "";
+    }
+    updateEditDue();
+  });
+
+  editModalEl.addEventListener("shown.bs.modal", () => {
+    document.getElementById("edit_title").focus();
+  });
+  editDueInput.addEventListener("input", updateEditDue);
+}
+
+// ---- Trash page: select all, bulk buttons, confirmations ----
+const trashForm = document.getElementById("trashForm");
+
+if (trashForm) {
+  const boxes = [...trashForm.querySelectorAll(".trash-check")];
+  const trashAll = document.getElementById("trashAll");
+  const trashCount = document.getElementById("trashCount");
+  const bulkButtons = trashForm.querySelectorAll(".bulk-btn");
+
+  const syncTrash = () => {
+    const n = boxes.filter((b) => b.checked).length;
+    trashCount.textContent = n ? n + " selected" : "Select tasks";
+    bulkButtons.forEach((b) => (b.disabled = n === 0));
+    trashAll.checked = n > 0 && n === boxes.length;
+    trashAll.indeterminate = n > 0 && n < boxes.length;
+  };
+
+  trashAll.addEventListener("change", () => {
+    boxes.forEach((b) => (b.checked = trashAll.checked));
+    syncTrash();
+  });
+  boxes.forEach((b) => b.addEventListener("change", syncTrash));
+
+  // Ask before anything marked data-confirm is submitted
+  trashForm.addEventListener("submit", (e) => {
+    const btn = e.submitter;
+    if (btn && btn.dataset.confirm && !confirm(btn.dataset.confirm)) {
+      e.preventDefault();
+    }
+  });
+
+  syncTrash();
+}

@@ -23,3 +23,28 @@ function mask_email(string $email): string
 
     return $maskedLocal . '@' . $maskedDomain;
 }
+
+// CSRF protection: a secret per session, included in every POST form
+function csrf_token(): string
+{
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf'];
+}
+
+function csrf_field(): string
+{
+    return '<input type="hidden" name="csrf" value="' . htmlspecialchars(csrf_token()) . '">';
+}
+
+function csrf_valid(): bool
+{
+    return hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '');
+}
+
+// Permanently remove tasks that have been in the trash for over 7 days
+function purge_old_trash(PDO $pdo): void
+{
+    $pdo->exec('DELETE FROM tasks WHERE deleted_at IS NOT NULL AND deleted_at < (NOW() - INTERVAL 7 DAY)');
+}

@@ -66,3 +66,14 @@ CREATE TABLE profile_changes (
     last_sent_at DATETIME NOT NULL,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+DELETE FROM tasks WHERE user_id IS NULL;
+
+ALTER TABLE tasks
+    ADD COLUMN due_at DATETIME NULL AFTER description,
+    ADD COLUMN completed_at DATETIME NULL AFTER status,
+    DROP COLUMN due_date;
+
+ALTER TABLE tasks
+    ADD COLUMN deleted_at DATETIME NULL AFTER completed_at,
+    ADD INDEX idx_tasks_trash (user_id, deleted_at);
